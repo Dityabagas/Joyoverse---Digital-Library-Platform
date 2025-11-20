@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{dashboard}">
+<head>
+    <meta charset="UTF-8">
+    <title>Manajemen Pengembalian</title>
+</head>
+<body>
+<section layout:fragment="content">
+    <div class="container-fluid">
+        <h2 class="mb-4"><i class="fa-solid fa-undo me-2"></i> Manajemen Pengembalian</h2>
+
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th scope="col">Item yang Dipinjam</th>
+                                <th scope="col">Peminjam</th>
+                                <th scope="col">Tanggal Pinjam</th>
+                                <th scope="col">Deadline</th>
+                                <th scope="col" class="text-center">Status</th>
+                                <th scope="col" class="text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${#lists.isEmpty(activeList)}">
+                                <td colspan="6" class="text-center text-muted py-4">
+                                    Tidak ada item yang sedang dipinjam saat ini.
+                                </td>
+                            </tr>
+
+                            <tr th:each="detail : ${activeList}">
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <img th:src="${detail.item.cover}" alt="Cover" class="me-3"
+                                             style="width: 50px; height: 65px; object-fit: cover; border-radius: 4px;" />
+                                        <div>
+                                            <strong class="d-block" th:text="${detail.item.judul}">Judul Buku</strong>
+                                            <small class="text-muted" th:text="${'ID: ' + detail.item.idItem}">ID Item</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td th:text="${detail.transaksi.username}">username_peminjam</td>
+                                <td th:text="${#dates.format(detail.transaksi.tanggalPinjam, 'dd MMM yyyy')}">Tgl Pinjam</td>
+                                <td th:text="${#dates.format(detail.transaksi.deadline, 'dd MMM yyyy')}">Deadline</td>
+                                <td class="text-center">
+                                     <span th:if="${detail.transaksi.deadline.toLocalDate().isBefore(T(java.time.LocalDate).now())}"
+                                           class="badge bg-danger">Terlambat</span>
+                                     <span th:unless="${detail.transaksi.deadline.toLocalDate().isBefore(T(java.time.LocalDate).now())}"
+                                           class="badge bg-warning">Dipinjam</span>
+                                </td>
+                                <td class="text-center">
+                                    <button class="btn btn-primary btn-sm btn-kembalikan"
+                                            th:data-item-id="${detail.item.idItem}"
+                                            th:data-item-title="${detail.item.judul}"
+                                            th:data-username="${detail.transaksi.username}"
+                                            th:data-deadline="${detail.transaksi.deadline}">
+                                         <i class="fas fa-undo me-1"></i> Tandai Kembali
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

@@ -1,12 +1,19 @@
 package com.JoyoPaten.JovoVerse.model;
 
 import com.JoyoPaten.JovoVerse.repository.JDBC;
+import org.springframework.stereotype.Service; // <-- PENAMBAHAN IMPORT
 import java.sql.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+@Service // <-- PENAMBAHAN ANOTASI
 public class peminjam extends user {
+
+    public peminjam() {
+        // Default constructor agar Spring bisa membuat bean
+        super();
+    }
 
     public peminjam(String username, String password) {
         super(username, password, 0); 
@@ -29,7 +36,7 @@ public class peminjam extends user {
         } catch (SQLException e) {
             System.out.println("Gagal menyimpan transaksi!");
             System.out.println("Pesan error: " + e.getMessage());
-            e.printStackTrace(); // Tambahkan ini agar tahu baris error-nya
+            e.printStackTrace();
             return false;
         }
     }
@@ -68,8 +75,7 @@ public class peminjam extends user {
             LocalDate today = LocalDate.now();
             LocalDate deadlineLocal = deadline.toLocalDate();
 
-            // Logika perpanjangan yang lebih fleksibel, tidak hanya H-1
-            if (today.isAfter(deadlineLocal.minusDays(2))) { // Contoh: Bisa diperpanjang mulai H-2
+            if (today.isAfter(deadlineLocal.minusDays(2))) { 
                 LocalDate newDeadline = deadlineLocal.plusDays(7);
                 Date sqlDeadline = Date.valueOf(newDeadline);
 

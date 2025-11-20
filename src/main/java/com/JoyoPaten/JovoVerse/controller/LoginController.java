@@ -27,7 +27,6 @@ public class LoginController {
             return "redirect:/login";
         }
         
-        // Cukup arahkan ke "home", logika tampilan menu diatur di dashboard.html
         return "redirect:/home";
     }
 
@@ -35,6 +34,22 @@ public class LoginController {
     public String registerPage() {
         return "Register"; // Mengarahkan ke Register.html
     }
+
+    @GetMapping("/logout")
+    public String logout(HttpSession session) {
+        // Invalidate the session to clear all session attributes
+        session.invalidate();
+        
+        // Redirect to login page with logout success message
+        return "redirect:/login?logout=true";
+    }
+
+    // Optional: POST mapping for logout (if you prefer form submission)
+    @PostMapping("/logout")
+    public String logoutPost(HttpSession session) {
+        session.invalidate();
+        return "redirect:/login?logout=true";
+    }   
 
     @PostMapping("/login")
     public String login(@RequestParam String username,

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{dashboard}">
+<head>
+    <meta charset="UTF-8">
+    <title>Manajemen Denda</title>
+</head>
+<body>
+<section layout:fragment="content">
+    <div class="container-fluid">
+        <h2 class="mb-4"><i class="fa-solid fa-money-bill-wave me-2"></i> Manajemen Denda</h2>
+
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th scope="col">Item yang Dipinjam</th>
+                                <th scope="col">Peminjam</th>
+                                <th scope="col">Tanggal Kembali</th>
+                                <th scope="col" class="text-center">Status</th>
+                                <th scope="col" class="text-center">Jumlah Denda</th>
+                                <th scope="col" class="text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${#lists.isEmpty(dendaList)}">
+                                <td colspan="6" class="text-center text-muted py-4">
+                                    Tidak ada denda yang perlu dikelola saat ini.
+                                </td>
+                            </tr>
+
+                            <tr th:each="detail : ${dendaList}">
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <img th:src="${detail.item.cover}" alt="Cover" class="me-3"
+                                             style="width: 50px; height: 65px; object-fit: cover; border-radius: 4px;" />
+                                        <div>
+                                            <strong class="d-block" th:text="${detail.item.judul}">Judul Buku</strong>
+                                            <small class="text-muted" th:text="${'ID: ' + detail.item.idItem}">ID Item</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td th:text="${detail.transaksi.username}">username_peminjam</td>
+                                <td th:text="${#dates.format(detail.transaksi.tanggalKembali, 'dd MMM yyyy')}">Tgl Kembali</td>
+                                <td class="text-center">
+                                     <span th:if="${detail.transaksi.status == 3}" class="badge bg-danger">Terlambat</span>
+                                     <span th:if="${detail.transaksi.status != 3}" class="badge bg-secondary">Lainnya</span>
+                                </td>
+                                <td class="text-center">
+                                    <strong th:text="'Rp ' + ${#numbers.formatDecimal(detail.transaksi.denda, 0, 'POINT', 0, 'COMMA')}">Rp 5.000</strong>
+                                </td>
+                                <td class="text-center">
+                                    <button class="btn btn-info btn-sm btn-bayar-denda"
+                                            th:data-item-id="${detail.item.idItem}"
+                                            th:data-username="${detail.transaksi.username}">
+                                         <i class="fas fa-check me-1"></i> Sudah Dibayar
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

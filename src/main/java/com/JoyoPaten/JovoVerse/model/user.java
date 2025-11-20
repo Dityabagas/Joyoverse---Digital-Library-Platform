@@ -25,7 +25,6 @@ public class user {
         this.role = role; // default user
     }
 
-    // Login method (hanya contoh, validasi biasanya di controller atau repository)
     public boolean login(String username, String password) {
         return this.username.equals(username) && this.password.equals(password);
     }
@@ -217,7 +216,7 @@ public class user {
             ResultSet rs = stmt.executeQuery();
 
             if (rs.next()) {
-                String id = rs.getString("id_item"); // ✅ Ambil id_item, bukan judul
+                String id = rs.getString("id_item");
 
                 Buku buku = findBukuById(conn, id);
                 if (buku != null) return buku;
@@ -250,7 +249,7 @@ public class user {
                 item.setTahunTerbit(rs.getInt("tahun_terbit"));
                 item.setPenulis(rs.getString("penulis"));
                 item.setHalaman(rs.getInt("halaman"));
-                item.setCover(rs.getString("cover")); // Penting
+                item.setCover(rs.getString("cover")); 
                 item.setStok(rs.getInt("stok"));
 
                 return item;

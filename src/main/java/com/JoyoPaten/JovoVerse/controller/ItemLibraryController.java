@@ -4,6 +4,7 @@ import com.JoyoPaten.JovoVerse.model.Buku;
 import com.JoyoPaten.JovoVerse.model.admin;
 import com.JoyoPaten.JovoVerse.model.Jurnal;
 import com.JoyoPaten.JovoVerse.model.itemLibrary;
+import com.JoyoPaten.JovoVerse.model.user;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -27,7 +28,7 @@ import org.springframework.ui.Model;
 public class ItemLibraryController {
     
     @PostMapping(value = "/buku", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<String> addBuku( // UBAH return type dari boolean ke ResponseEntity<String>
+    public ResponseEntity<String> addBuku( 
             HttpSession session,
             @RequestParam("idItem") String idItem,
             @RequestParam("judul") String judul,
@@ -115,9 +116,6 @@ public class ItemLibraryController {
             Files.copy(cover.getInputStream(), filePath);
             String coverUrl = "/cover/" + fileName;
 
-            // --- PERBAIKAN UTAMA ADA DI SINI ---
-            // Pastikan urutan parameter ini sama persis dengan konstruktor Jurnal.java
-            // Urutan yang benar: (..., stok, volume, noEdisi, issn)
             Jurnal jurnal = new Jurnal(
                     idItem, judul, tahunTerbit, penulis, halaman, coverUrl, 
                     stok, volume, noEdisi, issn
@@ -178,7 +176,6 @@ public class ItemLibraryController {
                 ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Gagal memperbarui buku.");
     }
 
-    // PERBAIKI METODE UPDATE JURNAL YANG ADA
     @PutMapping(value = "/jurnal/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<String> updateJurnal(
             @PathVariable("id") String idItem,
@@ -283,4 +280,5 @@ public class ItemLibraryController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(false);
         }
     }
+
 }

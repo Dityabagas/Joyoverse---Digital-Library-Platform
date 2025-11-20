@@ -37,6 +37,8 @@
             background: var(--primary-color);
             transition: all 0.3s;
             color: #ffffff;
+            display: flex;
+            flex-direction: column;
         }
 
         .sidebar-header {
@@ -45,6 +47,11 @@
             font-size: 1.5rem;
             font-weight: bold;
             border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .sidebar-menu {
+            flex-grow: 1;
+            overflow-y: auto;
         }
 
         .sidebar a.menu-item, .sidebar .dropdown-toggle {
@@ -73,7 +80,6 @@
             width: 20px;
         }
         
-        /* Perbaikan untuk dropdown menu */
         .sidebar .dropdown-menu {
             background-color: var(--primary-hover) !important;
             border: none !important;
@@ -87,13 +93,21 @@
         .sidebar .dropdown-item:hover {
             background-color: var(--primary-color);
         }
-
+        
+        .sidebar-footer {
+            padding: 20px 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
 
         /* --- Main Content Styles --- */
         .main-content {
             margin-left: var(--sidebar-width);
-            padding: 20px;
+            width: calc(100% - var(--sidebar-width)); /* Fix width */
             transition: all 0.3s;
+        }
+        
+        .content-wrapper {
+            padding: 24px;
         }
 
         /* --- Navbar Styles --- */
@@ -111,7 +125,6 @@
          .navbar-toggler-custom:focus {
             box-shadow: none;
         }
-
 
         /* --- Responsive Design --- */
         @media (max-width: 992px) {
@@ -134,12 +147,27 @@
             box-shadow: 0 4px 20px rgba(0,0,0,0.08);
             transition: transform 0.3s ease, box-shadow 0.3s ease;
         }
-
-        .card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
-        }
         
+        .btn-logout {
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            color: #ffffff;
+            border-radius: 8px;
+            padding: 10px 15px;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-logout:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+            color: #ffffff;
+            transform: translateY(-2px);
+        }
     </style>
 </head>
 <body>
@@ -150,30 +178,41 @@
             <span><i class="fas fa-book-open-reader"></i> JovoVerse</span>
         </div>
 
-        <div class="pt-3" th:if="${session.user != null and session.user.role == 0}">
-            <a th:href="@{/home}" class="menu-item" th:classappend="${page == 'home'} ? 'active'"><i class="fa-solid fa-house fa-fw"></i> Home</a>
-            <a th:href="@{/daftar-buku}" class="menu-item" th:classappend="${page == 'daftar-buku'} ? 'active'"><i class="fa-solid fa-book-bookmark fa-fw"></i> Daftar Buku</a>
-            <a th:href="@{/rak-buku}" class="menu-item" th:classappend="${page == 'rak-buku'} ? 'active'"><i class="fa-solid fa-books fa-fw"></i> Rak Buku Saya</a>
+        <div class="sidebar-menu">
+            <div th:if="${session.user != null and session.user.role == 0}">
+                <a th:href="@{/home}" class="menu-item" th:classappend="${page == 'home'} ? 'active'"><i class="fa-solid fa-house fa-fw"></i> Home</a>
+                <a th:href="@{/daftar-buku}" class="menu-item" th:classappend="${page == 'daftar-buku'} ? 'active'"><i class="fa-solid fa-book-bookmark fa-fw"></i> Daftar Buku</a>
+                <a th:href="@{/rak-buku}" class="menu-item" th:classappend="${page == 'rak-buku'} ? 'active'"><i class="fa-solid fa-address-book fa-fw"></i> Rak Buku Saya</a>
+            </div>
+
+            <div th:if="${session.user != null and session.user.role == 1}">
+                <a th:href="@{/home}" class="menu-item" th:classappend="${page == 'home'} ? 'active'"><i class="fa-solid fa-house fa-fw"></i> Home</a>
+                <div class="nav-item dropdown">
+                    <a class="menu-item dropdown-toggle" href="#" id="tambahItemDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" 
+                       th:classappend="${page == 'tambah-item'} ? 'active'">
+                        <i class="fa-solid fa-plus-square fa-fw"></i> Tambah Item
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="tambahItemDropdown">
+                        <li><a class="dropdown-item" th:href="@{/tambah-buku}"><i class="fa-solid fa-book fa-fw me-2"></i>Tambah Buku</a></li>
+                        <li><a class="dropdown-item" th:href="@{/tambah-jurnal}"><i class="fa-solid fa-file-alt fa-fw me-2"></i>Tambah Jurnal</a></li>
+                    </ul>
+                </div>
+                <a th:href="@{/edit-item}" class="menu-item" th:classappend="${page == 'edit-item'} ? 'active'"><i class="fa-solid fa-edit fa-fw"></i> Edit Item</a>
+                <a th:href="@{/acc-peminjaman}" class="menu-item" th:classappend="${page == 'acc-peminjaman'} ? 'active'"><i class="fa-solid fa-check-to-slot fa-fw"></i> ACC Peminjaman</a>
+                <a th:href="@{/manajemen-pengembalian}" class="menu-item" th:classappend="${page == 'manajemen-pengembalian'} ? 'active'"><i class="fa-solid fa-undo fa-fw"></i> Manajemen Pengembalian</a>
+                <a th:href="@{/manajemen-denda}" class="menu-item" th:classappend="${page == 'manajemen-denda'} ? 'active'"><i class="fa-solid fa-money-bill-wave fa-fw"></i> Manajemen Denda</a>
+            </div>
         </div>
 
-        <div class="pt-3" th:if="${session.user != null and session.user.role == 1}">
-            <div class="nav-item dropdown">
-                <a class="menu-item dropdown-toggle" href="#" id="tambahItemDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" 
-                   th:classappend="${page == 'tambah-item'} ? 'active'">
-                    <i class="fa-solid fa-plus-square fa-fw"></i> Tambah Item
-                </a>
-                <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="tambahItemDropdown">
-                    <li><a class="dropdown-item" th:href="@{/tambah-buku}"><i class="fa-solid fa-book fa-fw me-2"></i>Tambah Buku</a></li>
-                    <li><a class="dropdown-item" th:href="@{/tambah-jurnal}"><i class="fa-solid fa-file-alt fa-fw me-2"></i>Tambah Jurnal</a></li>
-                </ul>
-            </div>
-            <a th:href="@{/edit-item}" class="menu-item" th:classappend="${page == 'edit-item'} ? 'active'"><i class="fa-solid fa-edit fa-fw"></i> Edit Item</a>
-            <a th:href="@{/acc-peminjaman}" class="menu-item" th:classappend="${page == 'acc-peminjaman'} ? 'active'"><i class="fa-solid fa-check-to-slot fa-fw"></i> ACC Peminjaman</a>
+        <div class="sidebar-footer">
+            <a th:href="@{/logout}" class="btn-logout w-100" onclick="return confirmLogout()">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </a>
         </div>
     </nav>
 
     <div class="main-content" id="main-content">
-        <nav class="navbar navbar-expand-lg navbar-custom sticky-top mb-4">
+        <nav class="navbar navbar-expand-lg navbar-custom sticky-top">
             <div class="container-fluid">
                 <button class="navbar-toggler-custom" type="button" id="sidebar-toggler">
                     <i class="fas fa-bars"></i>
@@ -186,7 +225,7 @@
             </div>
         </nav>
 
-        <main class="container-fluid">
+        <main class="content-wrapper">
             <section layout:fragment="content">
                 <p>Selamat datang di dashboard JovoVerse. Silakan pilih menu di samping.</p>
             </section>
@@ -197,7 +236,10 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script th:inline="javascript">
     /*<![CDATA[*/
-    
+    function confirmLogout() {
+        return confirm('Apakah Anda yakin ingin logout?');
+    }
+
     // --- Sidebar Toggler Logic ---
     document.addEventListener('DOMContentLoaded', function () {
         const sidebar = document.getElementById('sidebar');
@@ -220,16 +262,16 @@
         });
     });
 
-    // --- Main Event Listener for All Button Clicks ---
+    // --- Global Click Handler for Action Buttons ---
     document.addEventListener('click', function(event) {
-        const username = /*[[${session.user != null ? session.user.username : ''}]]*/ '';
-        const target = event.target.closest('button'); // Find the closest button element
+        const loggedInUsername = /*[[${session.user != null ? session.user.username : ''}]]*/ '';
+        const target = event.target.closest('button');
 
-        if (!target) return; // If the click was not on a button, do nothing
+        if (!target) return;
 
         // --- Tombol Pinjam Buku ---
         if (target.matches('.btn-pinjam')) {
-            if (!username) {
+            if (!loggedInUsername) {
                 alert('Anda harus login untuk meminjam buku!');
                 window.location.href = '/login';
                 return;
@@ -239,8 +281,7 @@
             const bookTitle = target.dataset.itemTitle;
 
             if (confirm(`Apakah Anda yakin ingin mengajukan peminjaman "${bookTitle}"?`)) {
-                const formData = new URLSearchParams({ username: username, idItem: bookId });
-
+                const formData = new URLSearchParams({ username: loggedInUsername, idItem: bookId });
                 fetch('/transaksi/save', { method: 'POST', body: formData })
                 .then(response => response.json())
                 .then(success => {
@@ -250,21 +291,39 @@
             }
         }
 
-        // --- Tombol Kembalikan ---
+        // --- Tombol Tandai Kembali ---
         if (target.matches('.btn-kembalikan')) {
             const itemId = target.dataset.itemId;
             const itemTitle = target.dataset.itemTitle;
-            
-            if (confirm(`Apakah Anda yakin ingin mengembalikan "${itemTitle}"?`)) {
-                const formData = new URLSearchParams({ username: username, idItem: itemId });
+            const peminjamUsername = target.dataset.username; 
+            const deadline = target.dataset.deadline;
 
-                fetch('/transaksi/kembalikan', { method: 'POST', body: formData })
-                .then(response => response.text())
-                .then(message => {
-                    alert(message);
-                    if (message.includes('berhasil')) location.reload();
+            if (!peminjamUsername || !deadline) {
+                alert('ERROR: Atribut data-username atau data-deadline tidak ditemukan.');
+                return;
+            }
+            
+            if (confirm(`Apakah Anda yakin item "${itemTitle}" oleh ${peminjamUsername} sudah dikembalikan?`)) {
+                const formData = new URLSearchParams({ username: peminjamUsername, idItem: itemId, deadline: deadline });
+                
+                fetch('/transaksi/kembali', { 
+                    method: 'POST', 
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: formData 
                 })
-                .catch(error => console.error('Error:', error));
+                .then(response => response.json())
+                .then(success => {
+                    if (success) {
+                        alert(`Item "${itemTitle}" berhasil ditandai sebagai 'dikembalikan'.`);
+                        location.reload();
+                    } else {
+                        alert(`Gagal memproses pengembalian untuk "${itemTitle}".`);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Terjadi kesalahan saat memproses pengembalian.');
+                });
             }
         }
 
@@ -274,8 +333,7 @@
             const itemTitle = target.dataset.itemTitle;
             
             if (confirm(`Perpanjang peminjaman untuk "${itemTitle}"?`)) {
-                 const formData = new URLSearchParams({ username: username, idItem: itemId });
-
+                 const formData = new URLSearchParams({ username: loggedInUsername, idItem: itemId });
                 fetch('/transaksi/perpanjang', { method: 'POST', body: formData })
                 .then(response => response.text())
                 .then(message => {
@@ -311,9 +369,36 @@
                 });
             }
         }
+
+        // --- Tombol Bayar Denda ---
+        if (target.matches('.btn-bayar-denda')) {
+            const itemId = target.dataset.itemId;
+            const peminjamUsername = target.dataset.username;
+
+            if (confirm(`Konfirmasi bahwa denda untuk item yang dipinjam oleh ${peminjamUsername} telah dibayar?`)) {
+                const formData = new URLSearchParams({ username: peminjamUsername, idItem: itemId });
+                fetch('/transaksi/bayar-denda', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body: formData
+                })
+                .then(response => {
+                    if (response.ok) {
+                        alert('Denda berhasil dikonfirmasi lunas.');
+                        location.reload();
+                    } else {
+                        response.text().then(text => alert('Gagal mengkonfirmasi denda: ' + text));
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Terjadi kesalahan jaringan.');
+                });
+            }
+        }
     });
 
-    // --- Standalone Functions for Admin Actions ---
+    // --- Fungsi terpisah untuk Aksi Admin (ACC Peminjaman) ---
     function approveLoan(idItem, username) {
         if (confirm(`Apakah Anda yakin ingin menyetujui peminjaman ini?`)) {
             const body = `username=${encodeURIComponent(username)}&idItem=${encodeURIComponent(idItem)}`;
@@ -334,15 +419,11 @@
         }
     }
 
-    function rejectLoan(bookTitle) {
-        if (confirm(`Apakah Anda yakin ingin menolak peminjaman buku "${bookTitle}"?`)) {
-            alert(`Peminjaman buku "${bookTitle}" telah ditolak.`);
-            // Di masa depan, di sini bisa ditambahkan logika untuk memanggil API penolakan
-        }
-    }
-
     /*]]>*/
 </script>
+
+<th:block layout:fragment="scripts">
+</th:block>
 
 </body>
 </html>

@@ -38,7 +38,7 @@
 
 <body>
 <section layout:fragment="content">
-    <h2 class="mb-4"><i class="fa-solid fa-books"></i> Rak Buku Saya</h2>
+    <h2 class="mb-4"><i class="fa-solid fa-address-book"></i> Rak Buku Saya</h2>
     
     <div class="mb-5">
         <h4 class="mb-3">📚 Sedang Dipinjam</h4>
@@ -67,11 +67,6 @@
                                     th:data-item-id="${detail.item.idItem}"
                                     th:data-item-title="${detail.item.judul}">
                                 <i class="fas fa-sync-alt me-1"></i> Perpanjang
-                            </button>
-                            <button class="btn btn-primary btn-rak btn-kembalikan"
-                                    th:data-item-id="${detail.item.idItem}"
-                                    th:data-item-title="${detail.item.judul}">
-                                <i class="fas fa-undo me-1"></i> Kembalikan
                             </button>
                         </div>
                     </div>

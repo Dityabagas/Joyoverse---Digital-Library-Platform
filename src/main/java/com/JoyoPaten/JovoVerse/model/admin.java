@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class admin extends user {
 
+    // ... (Konstruktor dan metode save, update, delete yang sudah ada tetap di sini)
     public admin() {
         super();
     }
@@ -57,14 +58,10 @@ public class admin extends user {
             return true;
 
         } catch (SQLException e) {
-            // Penanganan error yang lebih informatif
-            if (e.getErrorCode() == 1062) { // Kode error untuk duplicate entry
+            if (e.getErrorCode() == 1062) { 
                 System.err.println("GAGAL MENYIMPAN: Data duplikat. Pesan Error: " + e.getMessage());
                 if (e.getMessage().contains("PRIMARY")) {
-                    // Memberikan pesan spesifik jika ID Item sudah ada
-                    // Pesan ini bisa diteruskan ke front-end
                 } else if (e.getMessage().contains("issn") || e.getMessage().contains("isbn")) {
-                    // Memberikan pesan spesifik jika ISSN atau ISBN sudah ada
                 }
             } else {
                 System.err.println("SQL Error saat menyimpan item: " + e.getMessage());
@@ -79,7 +76,6 @@ public class admin extends user {
         try (Connection conn = JDBC.getConnection()) {
             conn.setAutoCommit(false);
 
-            // Update tabel item_library
             try (PreparedStatement stmt = conn.prepareStatement(updateItemSql)) {
                 stmt.setString(1, item.getJudul());
                 stmt.setInt(2, item.getTahunTerbit());
@@ -91,7 +87,6 @@ public class admin extends user {
                 stmt.executeUpdate();
             }
 
-            // Update tabel spesifik
             if (item instanceof Buku buku) {
                 String bukuSql = "UPDATE buku SET isbn=? WHERE id_item=?";
                 try (PreparedStatement stmt = conn.prepareStatement(bukuSql)) {
@@ -122,7 +117,6 @@ public class admin extends user {
         try (Connection conn = JDBC.getConnection()) {
             conn.setAutoCommit(false);
 
-            // Hapus dari tabel anak (buku/jurnal) terlebih dahulu untuk menghindari error foreign key
             String delBukuSql = "DELETE FROM buku WHERE id_item = ?";
             try (PreparedStatement delBuku = conn.prepareStatement(delBukuSql)) {
                 delBuku.setString(1, id);
@@ -135,13 +129,11 @@ public class admin extends user {
                 delJurnal.executeUpdate();
             }
 
-            // Hapus dari tabel induk
             String delItemSql = "DELETE FROM item_library WHERE id_item = ?";
             try (PreparedStatement delItem = conn.prepareStatement(delItemSql)) {
                 delItem.setString(1, id);
                 int rowsAffected = delItem.executeUpdate();
                 
-                // Jika tidak ada baris yang terhapus di tabel utama, berarti item tidak ada
                 if (rowsAffected == 0) {
                     conn.rollback();
                     return false;
@@ -220,64 +212,208 @@ public class admin extends user {
         return details;
     }
 
-    public boolean updateKembali(String username, String idItem, Date deadline) {
-        String sql = "UPDATE transaksi SET tanggalKembali = ?, status = ?, denda = ? WHERE username = ? AND id_item = ?";
+    public List<TransaksiDetail> findActiveTransaksiDetails() {
+        List<TransaksiDetail> details = new ArrayList<>();
+        String sql = "SELECT t.username, t.id_item, t.tanggalPinjam, t.tanggalKembali, t.deadline, t.denda, t.status " +
+                     "FROM transaksi t WHERE t.status = 1";
+
         try (Connection conn = JDBC.getConnection();
-            PreparedStatement stmt = conn.prepareStatement(sql)) {
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
 
-            // Ambil tanggal hari ini sebagai tanggal kembali
+            while (rs.next()) {
+                Transaksi transaksi = new Transaksi(
+                    rs.getString("username"),
+                    rs.getString("id_item"),
+                    rs.getDate("tanggalPinjam"),
+                    rs.getDate("tanggalKembali"),
+                    rs.getDate("deadline"),
+                    rs.getInt("denda"),
+                    rs.getInt("status")
+                );
+                
+                itemLibrary item = this.findById(transaksi.getIdItem());
+                if (item != null) {
+                    details.add(new TransaksiDetail(transaksi, item));
+                } else {
+                    System.err.println("ERROR: Item dengan ID " + transaksi.getIdItem() + " tidak ditemukan untuk transaksi aktif.");
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("ERROR saat fetch transaksi aktif:");
+            e.printStackTrace();
+        }
+        return details;
+    }
+    
+    /**
+     * [BARU] Mengambil semua transaksi yang memiliki denda > 0.
+     */
+    public List<TransaksiDetail> findDendaTransaksiDetails() {
+        List<TransaksiDetail> details = new ArrayList<>();
+        String sql = "SELECT t.username, t.id_item, t.tanggalPinjam, t.tanggalKembali, t.deadline, t.denda, t.status " +
+                     "FROM transaksi t WHERE t.denda > 0";
+
+        try (Connection conn = JDBC.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+
+            while (rs.next()) {
+                Transaksi transaksi = new Transaksi(
+                    rs.getString("username"),
+                    rs.getString("id_item"),
+                    rs.getDate("tanggalPinjam"),
+                    rs.getDate("tanggalKembali"),
+                    rs.getDate("deadline"),
+                    rs.getInt("denda"),
+                    rs.getInt("status")
+                );
+                
+                itemLibrary item = this.findById(transaksi.getIdItem());
+                if (item != null) {
+                    details.add(new TransaksiDetail(transaksi, item));
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("ERROR saat fetch transaksi denda:");
+            e.printStackTrace();
+        }
+        return details;
+    }
+
+    /**
+     * [DIPERBAIKI] Mengelola pengembalian item, termasuk penambahan stok.
+     */
+    public boolean updateKembali(String username, String idItem, Date deadline) {
+        String updateTransaksiSql = "UPDATE transaksi SET tanggalKembali = ?, status = ?, denda = ? WHERE username = ? AND id_item = ? AND status = 1";
+        String updateStokSql = "UPDATE item_library SET stok = stok + 1 WHERE id_item = ?";
+        Connection conn = null;
+
+        try {
+            conn = JDBC.getConnection();
+            conn.setAutoCommit(false); // Mulai transaksi
+
+            // 1. Hitung denda dan update tabel transaksi
             Date kembali = new Date(System.currentTimeMillis());
-
-            // Hitung selisih hari
             long millisSelisih = kembali.getTime() - deadline.getTime();
             long hariSelisih = millisSelisih / (1000 * 60 * 60 * 24);
-
-            // Hitung denda (jika telat)
             int denda = (hariSelisih > 0) ? (int) hariSelisih * 1000 : 0;
-
-            // Status 2 = tepat waktu, 3 = terlambat
             int status = (hariSelisih > 0) ? 3 : 2;
 
-            // Isi parameter query
-            stmt.setDate(1, kembali);
-            stmt.setInt(2, status);
-            stmt.setInt(3, denda);
-            stmt.setString(4, username);
-            stmt.setString(5, idItem);
+            try (PreparedStatement stmt = conn.prepareStatement(updateTransaksiSql)) {
+                stmt.setDate(1, kembali);
+                stmt.setInt(2, status);
+                stmt.setInt(3, denda);
+                stmt.setString(4, username);
+                stmt.setString(5, idItem);
+                int rowsAffected = stmt.executeUpdate();
+                if (rowsAffected == 0) {
+                    throw new SQLException("Gagal update transaksi, item tidak sedang dipinjam atau tidak ditemukan.");
+                }
+            }
+            
+            // 2. Tambah stok item kembali
+            try (PreparedStatement stmtStok = conn.prepareStatement(updateStokSql)) {
+                stmtStok.setString(1, idItem);
+                stmtStok.executeUpdate();
+            }
 
+            conn.commit(); // Simpan semua perubahan
+            return true;
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            if (conn != null) {
+                try {
+                    conn.rollback(); // Batalkan jika ada error
+                } catch (SQLException ex) {
+                    ex.printStackTrace();
+                }
+            }
+            return false;
+        } finally {
+            if (conn != null) {
+                try {
+                    conn.setAutoCommit(true);
+                    conn.close();
+                } catch (SQLException e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+    }
+    
+    /**
+     * [BARU] Mengubah denda menjadi 0 setelah dibayar.
+     */
+    public boolean bayarDenda(String username, String idItem) {
+        String sql = "UPDATE transaksi SET denda = 0 WHERE username = ? AND id_item = ?";
+        try (Connection conn = JDBC.getConnection();
+            PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, username);
+            stmt.setString(2, idItem);
             return stmt.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
             return false;
         }
     }
-    
+
     public boolean updateStatus(String username, String idItem) {
-        String sql = "UPDATE transaksi SET tanggalPinjam = ?, deadline = ?, status = ? WHERE username = ? AND id_item = ?";
-        try (Connection conn = JDBC.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-                // Tanggal pinjam adalah hari ini
+        String updateTransaksiSql = "UPDATE transaksi SET tanggalPinjam = ?, deadline = ?, status = ? WHERE username = ? AND id_item = ?";
+        String updateStokSql = "UPDATE item_library SET stok = stok - 1 WHERE id_item = ? AND stok > 0";
+        Connection conn = null;
+        try {
+            conn = JDBC.getConnection();
+            conn.setAutoCommit(false);
+
+            try (PreparedStatement stmtTransaksi = conn.prepareStatement(updateTransaksiSql)) {
                 LocalDate pinjam = LocalDate.now();
-
-                // Deadline = pinjam + 7 hari
                 LocalDate deadline = pinjam.plusDays(7);
-
-                // Konversi ke java.sql.Date
                 Date sqlPinjam = Date.valueOf(pinjam);
                 Date sqlDeadline = Date.valueOf(deadline);
 
-                stmt.setDate(1, sqlPinjam);
-                stmt.setDate(2, sqlDeadline);
-                stmt.setInt(3, 1);
-                stmt.setString(4, username);
-                stmt.setString(5, idItem);
+                stmtTransaksi.setDate(1, sqlPinjam);
+                stmtTransaksi.setDate(2, sqlDeadline);
+                stmtTransaksi.setInt(3, 1);
+                stmtTransaksi.setString(4, username);
+                stmtTransaksi.setString(5, idItem);
+                int rowsAffectedTransaksi = stmtTransaksi.executeUpdate();
+                if (rowsAffectedTransaksi == 0) {
+                    throw new SQLException("Gagal memperbarui status transaksi, data tidak ditemukan.");
+                }
+            }
 
-            return stmt.executeUpdate() > 0;
+            try (PreparedStatement stmtStok = conn.prepareStatement(updateStokSql)) {
+                stmtStok.setString(1, idItem);
+                int rowsAffectedStok = stmtStok.executeUpdate();
+                if (rowsAffectedStok == 0) {
+                    throw new SQLException("Gagal mengurangi stok, item tidak ada atau stok habis.");
+                }
+            }
+
+            conn.commit();
+            return true;
+
         } catch (SQLException e) {
             e.printStackTrace();
+            if (conn != null) {
+                try {
+                    conn.rollback();
+                } catch (SQLException ex) {
+                    ex.printStackTrace();
+                }
+            }
             return false;
+        } finally {
+            if (conn != null) {
+                try {
+                    conn.setAutoCommit(true);
+                    conn.close();
+                } catch (SQLException e) {
+                    e.printStackTrace();
+                }
+            }
         }
     }
-    
-
 }
